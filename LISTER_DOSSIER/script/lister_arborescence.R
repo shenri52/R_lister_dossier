@@ -17,26 +17,25 @@ list_dossier <- list.files(path = lecteur,
                            file.info() %>%
                            select(size, mtime)
 
-# Modification du format de la date
-list_dossier$mtime <- as_date(list_dossier$mtime)
-  
-# Création d'un dataframe avec le nom du chemin, le nom du fichier et le type d'extension
+# Mettre en forme le dataframe
 list_dossier <- list_dossier %>%
-                mutate(Chemin = dirname(row.names(list_dossier))) %>%
-                mutate(Fichier = basename(row.names(list_dossier))) %>%
-                mutate(Extension = as.factor(toupper(sub("^.+\\.", "", Fichier))))
+                # Ajouter le chemin, le nom du fichier, l'extension et la date de modification formatée
+                mutate(Chemin = dirname(row.names(list_dossier)),
+                       Fichier = basename(row.names(list_dossier)),
+                       Extension = as.factor(toupper(sub("^.+\\.", "", Fichier))),
+                       Modif_F = as_date(list_dossier$mtime),
+                       Taille_F = size) %>%
+                select(-mtime, -size)
   
-# Suppression des noms de ligne
+# Supprimmer les noms de ligne
 row.names(list_dossier) <- NULL
   
-# Modification du nom des colonnes
-colnames(list_dossier) <- c("Taille_F", "Modif_F", "Chemin", "Fichier", "Extension")
-  
 # Afficher une boîte de dialogue pour filtrer les données
-ext_list <- dlgInput("Voulez vous choisir les extensions à lister ? (oui ou non)")$res
+ext_list <- dlg_message(type = c("yesno"),
+                        message = "Voulez vous choisir les extensions à lister ?")$res 
 
 # Filtrage des fichiers en fonction des extensions
-if (ext_list == "oui")
+if (ext_list == "yes")
 {
   # Création de la liste des extensions
   ext <- list_dossier %>%
@@ -81,7 +80,7 @@ if (ext_list == "oui")
 morceaux_chemin <- strsplit(list_dossier$Chemin, "/")
 
 # Nombre maximum de morceaux (= nombre de colonnes)
-nb_col <- max(sapply(morceaux_chemin, length))
+nb_col <- max(lengths(morceaux_chemin))
 
 # Création d'une matrice pour stocker les morceaux  
 mat_morceaux <- matrix("",
